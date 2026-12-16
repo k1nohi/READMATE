@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>READMATE</title>
+<meta name="claude:search" content="READMATE — український помічник для читання людям із дислексією. Оберіть вид матеріалу (текст, завдання, інструкція), вставте текст або PDF і отримайте простіший текст, кроки та головне. Налаштуйте шрифт, інтервали й фон. Схожий на інструменти для доступного читання.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;800&family=Open+Sans:wght@400;700&family=PT+Serif:wght@400;700&display=swap" rel="stylesheet">
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+:root{--bg:#f6f0e4;--card:#fff;--ink:#1f2a44;--mut:#5a6480;--acc:#6b5bd6;--accb:#eceafc;--line:#e3dccb;--y:#ffe27a;--o:#ffb870;--b:#a9cdfa;--ok:#1f7a4d;--bad:#b3261e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171a26;--card:#222638;--ink:#eef0fa;--mut:#aab0c8;--acc:#a99cff;--accb:#2e3150;--line:#393e5a;--ok:#6fd6a0;--bad:#ff8f87}}
+:root[data-theme="dark"]{--bg:#171a26;--card:#222638;--ink:#eef0fa;--mut:#aab0c8;--acc:#a99cff;--accb:#2e3150;--line:#393e5a;--ok:#6fd6a0;--bad:#ff8f87}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 Nunito,"Open Sans",Verdana,sans-serif}
+a{color:var(--acc)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:16px clamp(16px,4vw,48px)}
+.logo{font-weight:800;font-size:26px;color:var(--ink);text-decoration:none;letter-spacing:.01em}
+.logo i{font-style:normal;color:var(--acc)}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{padding:10px 16px;border-radius:14px;text-decoration:none;color:var(--ink);font-weight:700}
+nav a[aria-current="page"]{background:var(--accb);color:var(--acc)}
+main{padding:8px clamp(16px,4vw,48px) 48px;max-width:1180px;margin:0 auto}
+h1{font-size:clamp(34px,6vw,60px);line-height:1.1;margin:.2em 0 .3em}
+h2{font-size:28px;margin:0 0 12px}
+h3{font-size:21px;margin:18px 0 8px}
+.card{background:var(--card);border-radius:22px;padding:24px;box-shadow:0 2px 12px rgba(31,42,68,.08);margin-bottom:20px}
+.btn{font:inherit;font-weight:800;border:2px solid var(--acc);background:var(--acc);color:#fff;padding:12px 22px;border-radius:14px;cursor:pointer;text-decoration:none;display:inline-block;min-height:48px}
+:root[data-theme="dark"] .btn,:root:not([data-theme="light"]) .btn{color:#14162a}
+.btn.ghost{background:transparent;color:var(--acc)}
+.btn:hover{transform:translateY(-1px)}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}
+.hero{display:grid;gap:32px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:center;padding:24px 0}
+.lead{font-size:21px;color:var(--mut);max-width:34em}
+.demo{font-size:22px;line-height:2}
+.w{cursor:pointer;border-radius:6px;padding:1px 3px}
+.w.y{background:var(--y);border-bottom:3px solid #c79a00;color:#1f2a44}
+.w.b{background:var(--b);border-bottom:3px dotted #1b5fae;color:#1f2a44}
+.s.o{background:rgba(255,184,112,.45);border-left:5px dashed #d96b00;padding-left:6px;border-radius:4px}
+.lg{display:flex;gap:14px;flex-wrap:wrap;margin:8px 0 16px;font-size:16px}
+textarea,select,input[type=text]{font:inherit;width:100%;padding:12px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:200px;resize:vertical}
+label{font-weight:700;display:block;margin:10px 0 4px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0}
+.tabs button{font:inherit;font-weight:800;padding:10px 18px;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected="true"]{background:var(--accb);border-color:var(--acc);color:var(--acc)}
+.msg{padding:14px 18px;border-radius:14px;margin:12px 0;background:var(--accb)}
+.msg.err{background:rgba(179,38,30,.12);color:var(--bad);font-weight:700}
+.two{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.reader{white-space:pre-line;position:relative;border-radius:18px;padding:24px;margin:0 auto;overflow:hidden}
+.band{position:absolute;left:0;right:0;pointer-events:none;background:rgba(107,91,214,.18);display:none}
+.opt{display:block;width:100%;text-align:left;font:inherit;padding:12px 16px;margin:8px 0;border-radius:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.opt.ok{border-color:var(--ok);background:rgba(31,122,77,.14)}
+.opt.no{border-color:var(--bad);background:rgba(179,38,30,.12)}
+dialog{border:none;border-radius:22px;padding:24px;max-width:min(480px,92vw);background:var(--card);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(20,22,40,.45)}
+input[type=range]{width:100%}
+.small{font-size:15px;color:var(--mut)}
+footer{padding:32px clamp(16px,4vw,48px);color:var(--mut);font-size:16px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.btn{transition:transform .15s}
+</style>
+</head>
+<body>
+<header>
+<a class="logo" href="#home">READ<i>MATE</i></a>
+<nav aria-label="Головне меню"><a href="#home" data-r="home">Головна</a><a href="#workspace" data-r="workspace">Робочий кабінет</a><a href="#profile" data-r="profile">Мій профіль</a></nav>
+</header>
+<main id="app"></main>
+<dialog id="pop" aria-labelledby="pt"><h3 id="pt"></h3><div id="pb"></div><p class="row"><button class="btn" id="pc">Закрити</button></p></dialog>
+<script>
+const FONTS={"Nunito":"Nunito, sans-serif","Open Sans":"'Open Sans', sans-serif","PT Serif":"'PT Serif', serif","Verdana":"Verdana, sans-serif"};
+const BGS={"Молочний":["#fbf7ee","#1f2a44"],"Білий":["#ffffff","#1f2a44"],"Світло-жовтий":["#fff6c9","#2a2a2a"],"Світло-блакитний":["#e6f0fa","#1f2a44"],"М'ята":["#e6f4e6","#1f2a44"],"Темний":["#2b2d3a","#f1f1f1"]};
+const SLIDERS=[["size","Розмір тексту",16,34,1,"px"],["lh","Міжрядковий інтервал",1.3,2.6,.1,""],["ls","Відстань між літерами",0,.2,.01,"em"],["ws","Відстань між словами",0,.6,.05,"em"],["width","Ширина тексту",30,90,2,"ch"]];
+const LEVELS={1:["М'яке",22],2:["Середнє",14],3:["Сильне",9]};
+const TERMS={"фотосинтез":"Процес, під час якого рослини з води, вуглекислого газу та світла створюють поживні речовини.","хлорофіл":"Зелений пігмент у листі. Він ловить сонячне світло.","хлоропласти":"Маленькі зелені «фабрики» всередині клітин листка, де відбувається фотосинтез.","глюкоза":"Простий цукор. Це головне «пальне» для живих клітин.","інфляція":"Загальне зростання цін, через яке гроші купують менше товарів.","мінімізація":"Зменшення чогось до найменшого можливого рівня.","юрисдикція":"Територія або сфера, де діють певні закони й суд.","атмосфера":"Повітряна оболонка навколо планети.","ратифікація":"Офіційне затвердження договору парламентом.","абонент":"Людина або організація, яка користується послугою за договором."};
+const EX=[["здійснюється","відбувається"],["здійснювати","робити"],["здійснюють","роблять"],["здійснює","робить"],["здійснив","зробив"],["необхідно","треба"],["необхідний","потрібний"],["необхідна","потрібна"],["необхідне","потрібне"],["необхідні","потрібні"],["проте","але"],["однак","але"],["тим не менш","але"],["оскільки","бо"],["адже","бо"],["аби","щоб"],["задля","для"],["тобто","це означає"],["як правило","зазвичай"],["приблизно","близько"],["наразі","зараз"],["відтак","тому"],["таким чином","отже"],["суттєво","сильно"],["значно","набагато"],["вкрай","дуже"],["надзвичайно","дуже"],["неодноразово","багато разів"],["декілька","кілька"],["чимало","багато"],["дещо","трохи"],["вочевидь","зрозуміло"],["значна кількість","багато"],["велика кількість","багато"],["переважна більшість","майже всі"],["знаходиться","є"],["знаходяться","є"],["тощо","і таке інше"],["а також","і"]];
+const ST=[["розпоч","поч"],["завершен","закінчен"],["завершит","закінчит"],["завершув","закінчув"],["суттєв","важлив"]];
+const R1=EX.map(([a,b])=>[new RegExp("(?<![\\p{L}])"+a+"(?![\\p{L}])","giu"),b]);
+const R2=ST.map(([a,b])=>[new RegExp("(?<![\\p{L}])"+a,"giu"),b]);
+const cap=(m,b)=>m[0]===m[0].toUpperCase()?b[0].toUpperCase()+b.slice(1):b;
+const CL=/, (?=(?:що|щоб|який|яка|яке|які|якого|якій|якими|якщо|коли|де|хоча|поки)(?![\p{L}]))/gu;
+function simp(s,lim){let t=s;R1.concat(R2).forEach(([a,b])=>{t=t.replace(a,m=>cap(m,b))});
+t=t.replace(/, (але|а) (?!не )/g,(m,w)=>". "+w[0].toUpperCase()+w.slice(1)+" ").replace(/, (?:тому що|бо) /g,". Це тому, що ").replace(/, тому /g,". Тому ").replace(/, після чого /g,". Потім ").replace(/, що (дозволяє|допомагає|робить|означає|показує|дає|забезпечує|призводить)/g,". Це $1").replace(/; (.)/g,(m,c)=>". "+c.toUpperCase()).replace(/ — /g," – ");
+return t.split(/(?<=[.!?…]) /).map(x=>(wc(x)>lim?x.replace(CL,",\n"):x).split("\n").map(l=>wc(l)>lim*1.5?l.replace(/, /g,",\n"):l).join("\n")).join("\n")}
+function paras(t){t=t.replace(/\r/g,"");const a=/\n\s*\n/.test(t)?t.split(/\n\s*\n/).map(x=>x.replace(/\n/g," ")):t.replace(/([^.!?…:»"”])\n/g,"$1 ").split(/\n+/);return a.map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean)}
+function gloss(t){const seen=new Set();return t.replace(/[\p{Script=Cyrillic}]+/gu,w=>{const l=w.toLowerCase(),d=DICT.find(([k])=>l.startsWith(k)&&l.length<=k.length+6);if(d&&!seen.has(d[0])){seen.add(d[0]);const e=d[1].replace(/\.$/,"");return w+" ("+e[0].toLowerCase()+e.slice(1)+")"}return w})}
+function build(t,lim){return gloss(paras(t).map(p=>sentences(p).map(x=>simp(x,lim)).join("\n")).join("\n\n"))}
+function syl(w){const V="аеєиіїоуюяАЕЄИІЇОУЮЯ",ch=[...w],v=[];ch.forEach((c,i)=>{if(V.includes(c))v.push(i)});if(v.length<3)return w;const cuts=[];for(let k=0;k<v.length-1;k++){const a=v[k],b=v[k+1];let p=a+1;while(p<b&&"йьЙЬ".includes(ch[p])&&b-p>1)p++;const rem=b-p;cuts.push(rem<=1?p:p+1)}return ch.map((c,i)=>(cuts.includes(i)&&i>0?"-":"")+c).join("")}
+const sylText=t=>t.replace(/[\p{Script=Cyrillic}]{8,}/gu,syl);
+const TV=[[["обчисл"],"Обчисли: виконай дії з числами й запиши результат."],[["порахуй","порахуйте"],"Порахуй: знайди кількість чи суму діями з числами."],[["знайди","знайдіть"],"Знайди: відшукай відповідь у тексті або обчисли її."],[["визнач"],"Визнач: з'ясуй і чітко скажи, що це."],[["поясни","поясніть"],"Поясни: розкажи простими словами, чому так."],[["порівня"],"Порівняй: скажи, що в предметів однакове, а що різне."],[["доведи","доведіть"],"Доведи: покажи крок за кроком, що це правда."],[["назви","назвіть"],"Назви: просто скажи назву чи слово."],[["опиши","опишіть"],"Опиши: розкажи, який предмет чи яка подія."],[["охарактеризуй"],"Охарактеризуй: назви головні ознаки."],[["наведи","наведіть"],"Наведи приклад: назви випадок, який підходить."],[["запиши","запишіть"],"Запиши: напиши відповідь."],[["обґрунт"],"Обґрунтуй: поясни, чому ти так вважаєш."],[["проаналізуй"],"Проаналізуй: розбери по частинах і зроби висновок."],[["висновок"],"Висновок: підсумок, до чого ти дійшов."],[["розв'яж","розв’яж"],"Розв'яжи: знайди відповідь на задачу."],[["скільки"],"Скільки: треба знайти число."],[["заповни","заповніть"],"Заповни: впиши пропущене."],[["підкресл"],"Підкресли: виділи рискою."],[["виправ"],"Виправ: знайди помилку й напиши правильно."],[["продовж"],"Продовж: допиши далі."],[["перелічи","перелічіть"],"Перелічи: назви всі пункти по черзі."]];
+const DICT=[
+["ядр","Центральна частина клітини, атома чи планети."],
+["мітохондр","«Електростанція» клітини: тут виробляється енергія."],
+["рибосом","Маленька «фабрика» клітини, що збирає білки."],
+["цитоплазм","Рідка внутрішня частина клітини."],
+["мембран","Тонка оболонка, що захищає клітину й пропускає потрібне."],
+["біолог","Наука про живу природу."],
+["хромосом","Структура в клітині, де зберігається спадкова інформація."],
+["вірус","Дуже маленький збудник хвороб, що розмножується всередині клітин."],
+["бактері","Дуже маленькі живі істоти з однієї клітини."],
+["імунітет","Здатність організму захищатися від хвороб."],
+["метаболізм","Обмін речовин: усе, що організм робить з їжею й енергією."],
+["дихан","Процес, коли організм отримує енергію за допомогою кисню."],
+["травлен","Процес, коли організм розщеплює їжу на корисні речовини."],
+["гормон","Речовина, яка передає організму сигнали, що робити."],
+["синтез","Створення складної речовини з простіших."],
+["мутаці","Раптова зміна у спадковій інформації."],
+["сузір","Група зірок, об'єднана в малюнок."],
+["галактик","Величезне скупчення зірок і планет."],
+["орбіт","Шлях, яким тіло рухається навколо іншого."],
+["вулкан","Гора, з якої виходить розпечена лава."],
+["землетрус","Коливання земної поверхні від рухів у надрах."],
+["ерозі","Руйнування ґрунту водою чи вітром."],
+["біосфер","Усе живе на Землі та місця, де воно живе."],
+["ландшафт","Вигляд місцевості: гори, поля, ліси."],
+["заповідник","Територія, де природу охороняють."],
+["переробк","Обробка матеріалів, щоб використати знову."],
+["рециклінг","Переробка відходів для повторного використання."],
+["пандемі","Хвороба, що поширилась на багато країн."],
+["епідемі","Швидке поширення хвороби в одному місці."],
+["дипломат","Людина, що веде переговори від імені держави."],
+["референдум","Голосування всіх громадян з важливого питання."],
+["кандидат","Людина, яку висувають на вибори чи посаду."],
+["мандат","Повноваження, які людині дав народ чи орган."],
+["суверенітет","Незалежність держави у своїх рішеннях."],
+["автономі","Право частини країни самій вирішувати свої справи."],
+["кордон","Лінія, що розділяє території держав."],
+["ультиматум","Остаточна вимога з погрозою, якщо її не виконають."],
+["капітал","Гроші та майно, що приносять прибуток."],
+["дохід","Гроші, які людина чи компанія отримує."],
+["витрат","Гроші, які людина чи компанія витрачає."],
+["прибуток","Гроші, що лишаються після всіх витрат."],
+["кредит","Гроші, взяті в борг із поверненням і відсотками."],
+["депозит","Гроші, покладені в банк під відсотки."],
+["дефіцит","Нестача чогось."],
+["профіцит","Надлишок: коли є більше, ніж потрібно."],
+["споживач","Людина, яка купує й використовує товари."],
+["виробник","Той, хто створює товари."],
+["ринк","Місце чи система, де купують і продають."],
+["гетьман","Керівник війська чи держави в козацькі часи."],
+["козац","Військова спільнота в Україні у XV–XVIII століттях."],
+["повстанн","Збройний виступ проти влади."],
+["окупац","Захоплення чужої території військовою силою."],
+["анексі","Силове приєднання чужої території."],
+["евакуац","Вивезення людей із небезпечного місця."],
+["асиміляц","Коли народ поступово втрачає свою мову й культуру."],
+["ліквідац","Знищення чи припинення чогось."],
+["фразеологізм","Сталий вислів, наприклад «водити за носа»."],
+["префікс","Частина слова перед коренем."],
+["суфікс","Частина слова після кореня."],
+["іменник","Слово, що називає предмет чи істоту."],
+["дієслов","Слово, що називає дію."],
+["прикметник","Слово, що описує ознаку предмета."],
+["прислівник","Слово, що пояснює дію: як, де, коли."],
+["орфографі","Правила правопису."],
+["пунктуаці","Правила розділових знаків."],
+["лірик","Вірші про почуття автора."],
+["епос","Твори, що розповідають про події."],
+["пейзаж","Опис природи."],
+["гіпербол","Свідоме перебільшення."],
+["риторичн","Такий, що не потребує відповіді: запитання для виразності."],
+["фотосинтез","Процес, у якому рослини зі світла, води й вуглекислого газу створюють поживні речовини та кисень."],
+["хлорофіл","Зелена речовина в листі, яка ловить світло."],
+["хлоропласт","Маленька зелена «фабрика» в клітині листка, де відбувається фотосинтез."],
+["глюкоз","Простий цукор, головне «пальне» для клітин."],
+["клітин","Найменша жива частинка, з якої складається організм."],
+["організм","Будь-яка жива істота: рослина, тварина, гриб, людина."],
+["фермент","Речовина, яка пришвидшує хімічні реакції в організмі."],
+["вуглевод","Речовини, що дають організму енергію, наприклад цукор і крохмаль."],
+["ліпід","Жири та схожі речовини: запас енергії й захист."],
+["нуклеїнов","Речовини, у яких зберігається спадкова інформація (ДНК і РНК)."],
+["спадков","Те, що передається від батьків до дітей."],
+["екосистем","Живі істоти й природа навколо них, які діють разом."],
+["екологі","Наука про зв'язки живих істот із природою навколо."],
+["атмосфер","Повітряна оболонка навколо планети."],
+["клімат","Типова погода в місцевості за багато років."],
+["копалин","Природні багатства з-під землі: вугілля, нафта, руда."],
+["відновлюван","Такі, що природа поновлює: сонце, вітер, вода."],
+["популяці","Усі істоти одного виду, що живуть разом на одній території."],
+["еволюці","Повільні зміни живих істот протягом багатьох поколінь."],
+["молекул","Найменша частинка речовини з кількох атомів."],
+["атом","Найменша частинка хімічного елемента."],
+["реакці","Перетворення одних речовин на інші."],
+["розчин","Суміш, де одна речовина рівномірно розчинена в іншій."],
+["гравітац","Сила, що притягує тіла до Землі."],
+["радіац","Невидиме випромінювання, яке у великих дозах шкодить."],
+["інфляці","Зростання цін, через яке за ті самі гроші купуєш менше."],
+["економік","Усе, що пов'язане з виробництвом, грошима й торгівлею."],
+["експорт","Продаж товарів в інші країни."],
+["імпорт","Купівля товарів з інших країн."],
+["бюджет","План доходів і витрат грошей."],
+["податк","Гроші, які люди й компанії платять державі."],
+["урбаніз","Зростання міст і переїзд людей із сіл до міст."],
+["міграці","Переїзд людей з одного місця в інше."],
+["демографі","Наука про кількість і склад населення."],
+["агломерац","Кілька міст, що виросли поруч і майже злилися."],
+["інвестиц","Гроші, вкладені, щоб згодом отримати більше."],
+["конкуренці","Змагання компаній за покупців."],
+["монополі","Коли одна компанія контролює весь ринок."],
+["валют","Гроші певної країни."],
+["глобалізац","Зближення країн через торгівлю, інтернет і подорожі."],
+["юрисдикц","Територія чи сфера, де діють певні закони й суд."],
+["ратифікац","Офіційне затвердження договору парламентом."],
+["абонент","Людина чи організація, яка користується послугою за договором."],
+["договір","Письмова згода сторін про права й обов'язки."],
+["зобов","Те, що людина чи компанія мусить зробити."],
+["законодавств","Усі закони країни."],
+["регламент","Правила, як щось робити."],
+["ідентифікац","Підтвердження, що людина саме та, за кого себе видає."],
+["верифікац","Перевірка, що дані правдиві."],
+["резидент","Людина чи компанія, що постійно живе чи працює в країні."],
+["санкці","Покарання або обмеження за порушення правил."],
+["штраф","Гроші, які треба заплатити за порушення."],
+["пеня","Додаткові гроші за прострочену оплату."],
+["мінімізац","Зменшення до найменшого можливого рівня."],
+["оптимізац","Зробити так, щоб було найкраще й найшвидше."],
+["ефективн","Такий, що дає хороший результат без зайвих витрат."],
+["інтерпретац","Пояснення того, як розуміти щось."],
+["концепці","Основна ідея чи задум."],
+["аналіз","Уважний розгляд по частинах, щоб зрозуміти."],
+["фактор","Те, що впливає на результат."],
+["характеристик","Особливості, які описують предмет."],
+["параметр","Показник, який можна виміряти чи налаштувати."],
+["алгоритм","Покрокова інструкція для розв'язання задачі."],
+["технолог","Способи й засоби, якими щось роблять."],
+["інновац","Нова ідея чи винахід."],
+["інтеграці","Об'єднання частин в одне ціле."],
+["гіпотез","Припущення, яке ще треба перевірити."],
+["експеримент","Дослід, щоб перевірити, як щось працює."],
+["статистик","Числа й підрахунки про щось."],
+["ймовірніст","Наскільки щось можливе: від нуля до одиниці."],
+["пропорці","Співвідношення двох величин."],
+["відсоток","Одна сота частина."],
+["коефіцієнт","Число-множник, що показує зв'язок величин."],
+["рівнянн","Рівність із невідомим числом, яке треба знайти."],
+["периметр","Сума довжин усіх сторін фігури."],
+["діагонал","Лінія, що сполучає протилежні кути фігури."],
+["паралельн","Такі, що йдуть поруч і ніколи не перетинаються."],
+["перпендикуляр","Лінія, що стоїть під прямим кутом до іншої."],
+["гіпотенуз","Найдовша сторона прямокутного трикутника."],
+["радіус","Відстань від центра кола до його краю."],
+["діаметр","Лінія через центр кола від краю до краю."],
+["революці","Різка зміна влади чи ладу в державі."],
+["реформ","Зміна, яка покращує якусь частину життя держави."],
+["імперi","Велика держава, що об'єднала багато земель і народів."],
+["колоні","Територія, якою керує інша держава."],
+["конституці","Головний закон країни."],
+["парламент","Орган, який приймає закони."],
+["демократі","Устрій, де народ обирає владу."],
+["федераці","Держава з кількох частин, які мають певну самостійність."],
+["монарх","Правитель, чия влада передається у спадок."],
+["коаліці","Об'єднання для спільної мети."],
+["регіон","Велика частина країни чи світу."],
+["півострів","Земля, яка з трьох боків оточена водою."],
+["архіпелаг","Група островів поруч."],
+["рельєф","Форма поверхні землі: гори, рівнини, низовини."],
+["низовин","Рівнина, що лежить низько."],
+["плато","Висока рівнина з пласкою поверхнею."],
+["тектонічн","Пов'язаний з рухом великих плит земної кори."],
+["меридіан","Уявна лінія від полюса до полюса."],
+["широт","Відстань від екватора на північ чи південь."],
+["довгот","Відстань на схід чи захід від нульового меридіана."],
+["масштаб","Показує, у скільки разів зображення менше за реальність."],
+["екватор","Уявна лінія, що ділить Землю на північ і південь."],
+["метафор","Образний вислів, де одне порівнюють з іншим без слова «як»."],
+["епітет","Слово, яке яскраво описує предмет."],
+["алегорі","Прихований зміст, схований за образом."],
+["сюжет","Послідовність подій у творі."],
+["композиці","Те, як побудований твір."],
+["кульмінац","Найнапруженіший момент подій."],
+["персонаж","Дійова особа твору."],
+["синонім","Слова з однаковим чи схожим значенням."],
+["антонім","Слова з протилежним значенням."],
+["нейронн","Схожа на мережу зв'язаних «нейронів»: так працює частина штучного інтелекту."]];
+const DEMO="Фотосинтез — це складний біохімічний процес, під час якого рослини, використовуючи енергію сонячного світла, перетворюють воду та вуглекислий газ, що надходять із атмосфери, на глюкозу і кисень, а хлорофіл, який міститься у хлоропластах, відіграє у цьому ключову роль. Кожного дня зелені листки поглинають величезну кількість світла. Завдяки цьому на Землі є кисень, яким дихають люди й тварини. Без фотосинтезу не було б більшості живих організмів, адже майже весь ланцюг живлення починається з рослин. Вчені досі вивчають, як підвищити ефективність цього процесу у сільськогосподарських культур.";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const def={font:"Nunito",size:22,lh:1.8,ls:.03,ws:.15,width:60,bg:"Молочний",focus:true,syl:false,level:2};
+const CATS={text:["Звичайний текст","Стаття, новина, параграф підручника. Отримаєте простіший текст, головне та пояснення слів.","Вставте сюди статтю, новину або параграф підручника"],task:["Завдання","Умова задачі або вправи. Отримаєте простіший текст по кроках, дані з числами та що саме треба зробити.","Вставте сюди умову завдання"],doc:["Інструкція або документ","Правила, договір, інструкція. Отримаєте простий текст по пунктах і блок «Важливо» з датами, числами та вимогами.","Вставте сюди інструкцію або текст документа"]};
+const PR={text:"Спрости цей текст для людини з дислексією. Пиши дуже простими словами, короткими реченнями до 12 слів. Кожне речення пиши з нового рядка, абзаци розділяй порожнім рядком. Складні слова заміни простими або коротко поясни в дужках. Не змінюй факти, числа, дати й імена, нічого не додавай від себе. Дай тільки готовий текст без вступу.",task:"Це шкільне завдання. Спочатку спрости умову дуже простими словами: короткі речення, кожне з нового рядка. Потім поясни простими словами, що саме треба зробити, крок за кроком. Потім розбери схожий приклад з іншими числами. Не змінюй числа й умови самого завдання.",doc:"Це інструкція або документ. Спрости текст для людини з дислексією: прості слова, короткі речення, кожне з нового рядка, пункти списком. Потім окремо випиши блок «Важливо»: дати, числа, вимоги й заборони. Не змінюй факти, числа, дати й імена."};
+const DEMOS={text:DEMO,task:"Миколка купив 3 зошити по 12 грн і 2 ручки по 8 грн. Скільки всього грошей він витратив? Обчисли та запиши відповідь. Поясни, як ти розв'язував задачу.",doc:"Необхідно подати заяву до 15 грудня 2026 року. Заява подається особисто, проте допускається подання через електронну пошту. Забороняється подавати документи після закінчення терміну, оскільки вони не розглядаються. Розмір збору становить 200 грн."};
+let S={settings:{...def},items:[],stats:[],ai:""},cur=null,cat="text",tab="lesson",view="adapted";
+try{const r=JSON.parse(localStorage.getItem("readmate")||"null");if(r){S.settings={...def,...r.settings};S.items=r.items||[];S.stats=r.stats||[];S.ai=r.ai||""}}catch(e){}
+function save(){try{localStorage.setItem("readmate",JSON.stringify(S))}catch(e){}}
+const vowels=w=>(w.match(/[аеєиіїоуюя]/gi)||[]).length;
+function kind(w){const l=w.toLowerCase();if(TERMS[l]||/^[А-ЯІЇЄҐA-Z]{2,}$/.test(w)||(l.length>=8&&/(ація|ізм|логія|метр|графія|синтез)$/.test(l)))return"b";if(l.length>=11||(l.length>=9&&vowels(l)>=5))return"y";return""}
+function sentences(t){return(t.replace(/\s+/g," ").trim().match(/[^.!?…]+[.!?…]+|[^.!?…]+$/g)||[]).map(s=>s.trim())}
+const wc=s=>(s.match(/[\p{L}\p{N}]+/gu)||[]).length;
+function analyze(text){
+const lim=LEVELS[S.settings.level][1],ss=sentences(text),words=new Map(),longs=[];
+ss.forEach(s=>{if(wc(s)>lim)longs.push(s);(s.match(/[\p{L}\p{N}’'-]+/gu)||[]).forEach(w=>{const k=kind(w);if(k&&!words.has(w.toLowerCase()))words.set(w.toLowerCase(),[w,k])})});
+let ad=ss.map(s=>simp(s,lim));
+const freq={};ss.forEach(s=>(s.toLowerCase().match(/[\p{L}]{5,}/gu)||[]).forEach(w=>freq[w]=(freq[w]||0)+1));
+const sc=ss.map((s,i)=>[i,(s.toLowerCase().match(/[\p{L}]{5,}/gu)||[]).reduce((a,w)=>a+freq[w],0)/Math.sqrt(wc(s)||1)]);
+const key=sc.sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>x[0]).sort((a,b)=>a-b).map(i=>ad[i]);
+const pool=[...new Set((text.toLowerCase().match(/[\p{L}]{6,}/gu)||[]))];
+const qs=ss.map((s,i)=>({s,i})).filter(o=>wc(o.s)>=6).slice(0,6).map(o=>{const ws=(o.s.match(/[\p{L}]{6,}/gu)||[]);if(!ws.length)return null;const t=ws.sort((a,b)=>b.length-a.length)[0];const d=pool.filter(w=>w!==t.toLowerCase()).sort(()=>Math.random()-.5).slice(0,3);if(d.length<2)return null;const opts=[t.toLowerCase(),...d].sort(()=>Math.random()-.5);return{q:o.s.replace(t,"_____"),ans:t.toLowerCase(),opts,src:o.s}}).filter(Boolean);
+return{text,ss,words:[...words.values()],longs,ad,key,qs,lim,simple:build(text,lim)};
+}
+function marked(c){return c.ss.map(s=>{const p=s.split(/([\p{L}\p{N}’'-]+)/u).map((x,i)=>{if(i%2===0)return esc(x);const k=kind(x);return k?`<span class="w ${k}" tabindex="0" role="button" data-w="${esc(x)}">${esc(x)}</span>`:esc(x)}).join("");return`<span class="s${wc(s)>c.lim?" o":""}">${p}</span>`}).join(" ")}
+const legend='<div class="lg"><span><span class="w y">Жовтий з лінією</span> складне слово</span><span><span class="s o">Помаранчевий з пунктиром</span> довге речення</span><span><span class="w b">Синій з крапками</span> термін</span></div>';
+function ctl(){const s=S.settings;return`<div class="card"><h3>Налаштування читання</h3>
+<label for="f_font">Шрифт</label><select id="f_font" data-k="font">${Object.keys(FONTS).map(f=>`<option ${f==s.font?"selected":""}>${f}</option>`).join("")}</select>
+<label for="f_bg">Колір фону</label><select id="f_bg" data-k="bg">${Object.keys(BGS).map(f=>`<option ${f==s.bg?"selected":""}>${f}</option>`).join("")}</select>
+${SLIDERS.map(([k,n,a,b,st,u])=>`<label for="f_${k}">${n}: <span id="v_${k}">${s[k]}${u}</span></label><input type="range" id="f_${k}" data-k="${k}" min="${a}" max="${b}" step="${st}" value="${s[k]}">`).join("")}
+<label><input type="checkbox" data-k="focus" ${s.focus?"checked":""}> Підсвічувати рядок під вказівником</label>
+<label><input type="checkbox" data-k="syl" ${s.syl?"checked":""}> Ділити довгі слова на склади (приблизно)</label>
+<p class="row"><button class="btn ghost" id="rst">Скинути налаштування</button></p></div>`}
+function rstyle(){const s=S.settings,[bg,fg]=BGS[s.bg];return`font-family:${FONTS[s.font]};font-size:${s.size}px;line-height:${s.lh};letter-spacing:${s.ls}em;word-spacing:${s.ws}em;max-width:${s.width}ch;background:${bg};color:${fg}`}
+function applyStyle(){const r=$("#reader");if(r)r.setAttribute("style",rstyle())}
+function home(){const ex="Необхідно здійснювати перевірку документів, проте вхід закрито, а запасний вихід відкрито.";return`<section class="hero"><div><h1>Читай легко. Розумій більше</h1><p class="lead">READMATE переписує складні тексти простішою мовою: підручники, новини, завдання, інструкції, документи. Вставте текст або завантажте PDF і читайте без зайвих труднощів.</p><p class="row"><a class="btn" href="#workspace">Спробувати безкоштовно</a></p></div>
+<div class="card demo" aria-label="Приклад"><b class="small">Приклад</b><p><span class="small">Було:</span><br>${esc(ex)}</p><p><span class="small">Стало:</span><br>${esc(simp(ex,18)).replace(/\n/g,"<br>")}</p></div></section>
+<h2>Як це працює</h2><div class="grid"><div class="card"><h3>1. Оберіть вид матеріалу</h3>Звичайний текст, завдання або інструкція чи документ.</div><div class="card"><h3>2. Додайте текст</h3>Вставте його або завантажте PDF із текстовим шаром.</div><div class="card"><h3>3. Читайте простіше</h3>Отримайте спрощений текст, налаштуйте шрифт, інтервали й фон.</div></div>`}
+function workspace(){return`<h1 style="font-size:40px">Робочий кабінет</h1>
+<div class="card"><h2>Як це працює</h2><ol><li>Оберіть вид матеріалу.</li><li>Вставте текст або завантажте PDF.</li><li>Натисніть «Спростити текст».</li><li>Читайте спрощений текст і порівнюйте з оригіналом. Вигляд тексту налаштовується у вкладці «Читати зручно».</li></ol></div>
+<div class="card"><h2>1. Що ви додаєте?</h2><div class="grid" role="radiogroup" aria-label="Вид матеріалу">${Object.entries(CATS).map(([k,v])=>`<button class="opt" role="radio" aria-checked="${cat==k}" data-cat="${k}" style="${cat==k?"border-color:var(--acc);background:var(--accb)":""}"><b>${v[0]}</b><br><span class="small">${v[1]}</span></button>`).join("")}</div>
+<h2 style="margin-top:20px">2. Додайте текст</h2><div class="two"><div><label for="txt">Вставте текст</label><textarea id="txt" placeholder="${CATS[cat][2]}"></textarea></div>
+<div><label for="pdf">Або завантажте PDF</label><input type="file" id="pdf" accept="application/pdf"><label for="img">Фотографія (PNG, JPG, JPEG)</label><input type="file" id="img" accept="image/png,image/jpeg"><p class="small">Розпізнавання тексту з фото в цій версії недоступне.</p></div></div>
+<div id="note" role="status" aria-live="polite"></div><p class="row"><button class="btn" id="go">Спростити текст</button><button class="btn ghost" id="demo">Вставити приклад</button><button class="btn ghost" id="cp">Скопіювати запит для ChatGPT</button></p></div><div id="out"></div>`}
+function wordsBlock(c){return c.ai&&c.aiExpl&&c.aiExpl.length?`<h3>Пояснення слів</h3>${c.aiExpl.map(o=>`<p><b>${esc(o.word)}</b> — ${esc(o.explain)}</p>`).join("")}`:""}
+async function ai(text){const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);try{const r=await fetch(S.ai,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text.slice(0,8000),level:S.settings.level,category:cat}),signal:c.signal});if(!r.ok)throw new Error("код "+r.status);return await r.json()}finally{clearTimeout(t)}}
+const todoHtml=c=>c.todo.length?`<ul>${c.todo.map(o=>`<li>${esc(o.s)}${o.h.map(h=>`<br><span class="small">${esc(h)}</span>`).join("")}</li>`).join("")}</ul>`:"<p>Прямих вимог не знайдено. Перечитайте умову по кроках.</p>";
+const lst=(a,e)=>a.length?`<ul>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<p>${e}</p>`;
+const ol=a=>`<ol>${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>`;
+function lesson(c){const flat=c.simple,st=sentences(flat.replace(/\n/g," "));let x="";
+if(c.cat=="text")x=`<h3>Головне</h3>${lst(c.key,"Коротких висновків не знайдено.")}${wordsBlock(c)}`;
+if(c.cat=="task")x=`<h3>Що потрібно зробити</h3>${todoHtml(c)}<h3>Дані із завдання</h3>${c.nums.length?`<p>${c.nums.map(n=>`<span class="w y">${esc(n)}</span>`).join(" ")}</p>`:"<p>Чисел не знайдено.</p>"}<h3>Кроки</h3>${ol(st)}${wordsBlock(c)}`;
+if(c.cat=="doc")x=`<h3>Важливо</h3>${lst(c.imp,"Окремих вимог, дат чи чисел не знайдено.")}<h3>По пунктах</h3>${ol(st)}${wordsBlock(c)}`;
+return`<div class="card"><h2>Спрощений текст</h2><p class="small">${c.ai?"Спрощено мовною моделлю (ШІ). Звірте числа, дати й імена з оригіналом.":`Спрощення за правилами. Було речень: ${c.ss.length}, стало рядків: ${flat.split("\n").filter(x=>x.trim()).length}. Пояснено слів у дужках: ${c.expl.length}. Порівняйте з оригіналом.`}</p><div class="two"><div><h3>Оригінал</h3><p style="white-space:pre-line">${esc(c.text)}</p></div><div><h3>Спрощено</h3><p style="white-space:pre-line">${esc(flat)}</p></div></div>${x}<p class="row"><button class="btn" id="sv">Зберегти матеріал</button></p></div>`}
+function out(){const c=cur;if(!c)return"";const T=[["lesson","Спрощений текст"],["read","Читати зручно"]];let b="";
+if(tab=="lesson")b=lesson(c);
+if(tab=="read"){b=`<div class="two" style="grid-template-columns:minmax(0,1fr) minmax(260px,340px)"><div class="card"><div class="row"><button class="btn ghost" data-v="adapted" aria-pressed="${view=="adapted"}">Спрощений</button><button class="btn ghost" data-v="orig" aria-pressed="${view=="orig"}">Оригінал</button></div><div class="reader" id="reader" style="${rstyle()}"><div class="band" id="band"></div>${esc(view=="orig"?c.text:(S.settings.syl?sylText(c.simple):c.simple))}</div></div>${ctl()}</div>`}
+return`<div class="tabs" role="tablist">${T.map(([k,n])=>`<button role="tab" data-t="${k}" aria-selected="${tab==k}">${n}</button>`).join("")}</div>${b}`}
+let qi=0,qs0=0;
+function quiz(){const q=cur.qs[qi],el=$("#qz");if(!el)return;if(!q){const n=cur.qs.length;S.stats.push({d:new Date().toLocaleDateString("uk"),s:qs0,n});save();el.innerHTML=`<p><b>Результат: ${qs0} з ${n}.</b></p><button class="btn" id="qr">Пройти ще раз</button>`;return}
+el.innerHTML=`<p><b>Запитання ${qi+1} з ${cur.qs.length}</b></p><p>${esc(q.q)}</p>${q.opts.map(o=>`<button class="opt" data-o="${esc(o)}">${esc(o)}</button>`).join("")}<div id="fb" role="status" aria-live="polite"></div>`}
+function profile(){const s=S.settings,st=S.stats.slice(-3),avg=st.length?st.reduce((a,x)=>a+x.s/x.n,0)/st.length:null;
+let rec="Пройдіть кілька тестів — і тут з'являться поради на основі ваших результатів.";
+if(avg!==null)rec=avg<.5?"Останні тести дались непросто. Спробуйте рівень спрощення «Сильне» й більший інтервал між рядками.":avg>=.8&&s.level>1?"Результати високі. Можна спробувати м'якше спрощення.":"Поточні налаштування виглядають збалансовано.";
+return`<h1 style="font-size:40px">Мій профіль</h1><div class="card"><h2>Як це працює</h2><p>Тут ви один раз обираєте, як має виглядати текст: шрифт, розмір, інтервали та колір фону. Налаштування зберігаються у вашому браузері й застосовуються у вкладці «Читати зручно». Рівень спрощення визначає, наскільки коротко READMATE розбиває речення. Збережені матеріали можна відкрити знову.</p></div><div class="two" style="grid-template-columns:repeat(auto-fit,minmax(280px,1fr))"><div>${ctl()}<div class="card"><label for="lvl">Рівень спрощення тексту</label><select id="lvl">${Object.entries(LEVELS).map(([k,v])=>`<option value="${k}" ${k==s.level?"selected":""}>${v[0]}</option>`).join("")}</select></div><div class="card"><h3>Сервер ШІ</h3><label for="aiu">Адреса сервера</label><input type="text" id="aiu" value="${esc(S.ai||"")}" placeholder="https://readmate-ai.ваш-акаунт.workers.dev"><p class="small">Без адреси працює спрощення за правилами. З адресою текст надсилається на ваш сервер і далі в мовну модель.</p></div></div>
+<div><div class="card"><h3>Приклад тексту</h3><div class="reader" id="reader" style="${rstyle()}"><div class="band" id="band"></div>Так виглядатиме ваш текст зі збереженими налаштуваннями. Змініть їх зліва й перевірте.</div></div>
+
+<div class="card"><h3>Збережені матеріали</h3>${S.items.map(i=>`<p><b>${esc(i.title)}</b> <span class="small">${esc(i.date)}</span><br><button class="btn ghost" data-open="${i.id}">Відкрити</button> <button class="btn ghost" data-del="${i.id}">Видалити</button></p>`).join("")||"<p>Поки порожньо. Збережіть матеріал на вкладці «Урок».</p>"}</div></div></div>`}
+function route(){const r=(location.hash||"#home").slice(1);const R=["home","workspace","profile"].includes(r)?r:"home";document.querySelectorAll("nav a").forEach(a=>a.toggleAttribute("aria-current",a.dataset.r==R)||0);document.querySelectorAll("nav a").forEach(a=>{if(a.dataset.r==R)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
+$("#app").innerHTML=R=="home"?home():R=="workspace"?workspace()+"":profile();if(R=="workspace")showOut();window.scrollTo(0,0)}
+function showOut(){$("#out").innerHTML=out();quiz()}
+function note(t,e){const n=$("#note");if(n)n.innerHTML=t?`<div class="msg${e?" err":""}">${esc(t)}</div>`:""}
+async function run(text){text=text.trim();if(text.length<40){note("Текст закороткий. Додайте хоча б кілька речень.",1);return}note("");cur=analyze(text);tab="lesson";qi=0;qs0=0;cur.cat=cat;
+if(S.ai){note("ШІ аналізує текст. Це може тривати до хвилини…");try{const d=await ai(text);if(!d||typeof d.adapted!="string")throw new Error("невірний формат відповіді");cur.simple=d.adapted.trim();cur.ai=true;cur.key=(d.key||[]).slice(0,5);cur.aiExpl=[...(d.terms||[]),...(d.hard_words||[])].filter(o=>o&&o.word&&o.explain).slice(0,15);note("Готово. Текст спрощено за допомогою ШІ. Звіряйте числа й факти з оригіналом.")}catch(e){note("Не вдалося отримати відповідь ШІ ("+(e.message||"помилка")+"). Показано спрощення за правилами.",1)}}
+const st=sentences(cur.simple.replace(/\n/g," "));
+cur.todo=st.filter(x=>TV.some(([k])=>k.some(y=>x.toLowerCase().includes(y)))||/\?$/.test(x)).map(x=>({s:x,h:TV.filter(([k])=>k.some(y=>x.toLowerCase().includes(y))).map(([k,e])=>e)}));
+cur.nums=[...new Set((text.match(/\d+(?:[.,]\d+)?(?:\s?(?:%|[\p{L}]{1,12}\.?))?/gu)||[]).map(x=>x.trim()))].slice(0,15);
+cur.imp=st.filter(x=>/\d|треба|потрібно|заборон|не можна|не дозволя|повинн|обов['’]язков|штраф|термін/i.test(x)).slice(0,8);
+cur.expl=[];const seen=new Set();for(const w of(text.match(/[\p{Script=Cyrillic}]+/gu)||[])){const l=w.toLowerCase(),d=DICT.find(([k])=>l.startsWith(k)&&l.length<=k.length+6);if(d&&!seen.has(d[0])){seen.add(d[0]);cur.expl.push([w,d[1]]);if(cur.expl.length>=15)break}}
+showOut()}
+async function readPdf(f){if(!window.pdfjsLib){note("Бібліотеку PDF не завантажено. Перевірте з'єднання або вставте текст вручну.",1);return}
+note("Читаю PDF…");try{const d=await pdfjsLib.getDocument({data:await f.arrayBuffer()}).promise;let t="";for(let i=1;i<=Math.min(d.numPages,40);i++){const p=await d.getPage(i),c=await p.getTextContent();let ly=null,lh=0,pg="";for(const it of c.items){const y=it.transform[5];if(ly!==null&&Math.abs(y-ly)>2){const g=Math.abs(y-ly);pg+=lh>0&&g>lh*1.6?"\n\n":" ";lh=lh?Math.min(lh,g):g}pg+=it.str;ly=y}t+=pg.trim()+"\n\n"}
+if(t.trim().length<40){note("У цьому PDF немає тексту, який можна прочитати (схоже на скан). Вставте текст вручну.",1);return}$("#txt").value=t.trim();note("PDF прочитано. Натисніть «Обробити текст».")}catch(e){note("Не вдалося відкрити PDF. Перевірте, що файл не пошкоджений і не захищений паролем.",1)}}
+document.addEventListener("click",e=>{const t=e.target,w=t.closest(".w[data-w]");
+if(w){const x=w.dataset.w,l=x.toLowerCase();$("#pt").textContent=x;$("#pb").innerHTML=TERMS[l]?`<p>${esc(TERMS[l])}</p>`:`<p>Слово довге або складне за будовою. Читайте частинами й дивіться значення у словнику.</p><p><a href="https://sum.in.ua/?swrd=${encodeURIComponent(l)}" target="_blank" rel="noopener">Відкрити у словнику</a></p>`;$("#pop").showModal();return}
+if(t.id=="pc")$("#pop").close();
+if(t.id=="go")run($("#txt").value);
+if(t.id=="cp"){const v=$("#txt").value.trim();if(v.length<40){note("Спочатку вставте текст у поле.",1);return}navigator.clipboard.writeText(PR[cat]+"\n\nТекст:\n"+v).then(()=>note("Запит скопійовано. Вставте його в ChatGPT (chatgpt.com), а готову відповідь поверніть сюди в поле й натисніть «Спростити текст»: сайт оформить її для зручного читання."),()=>note("Не вдалося скопіювати автоматично. Скопіюйте текст з поля вручну.",1))}
+if(t.id=="demo"){$("#txt").value=DEMOS[cat];note("Вставлено приклад.")}
+if(t.id=="img"){}
+const cb=t.closest("[data-cat]");if(cb){const v=$("#txt").value;cat=cb.dataset.cat;$("#app").innerHTML=workspace();$("#txt").value=v;showOut()}
+if(t.dataset.t){tab=t.dataset.t;showOut()}
+if(t.dataset.v){view=t.dataset.v;showOut()}
+if(t.id=="sv"){S.items.unshift({id:Date.now(),cat:cur.cat,title:cur.text.slice(0,40)+"…",text:cur.text,date:new Date().toLocaleDateString("uk")});save();t.textContent="Збережено"}
+if(t.dataset.open){const i=S.items.find(x=>x.id==t.dataset.open);if(i){location.hash="#workspace";setTimeout(()=>{if(i.cat)cat=i.cat;$("#app").innerHTML=workspace();$("#txt").value=i.text;run(i.text)},0)}}
+if(t.dataset.del){S.items=S.items.filter(x=>x.id!=t.dataset.del);save();route()}
+if(t.id=="rst"){S.settings={...def,level:S.settings.level};save();route();if(cur&&location.hash=="#workspace")showOut()}
+if(t.dataset.o){const q=cur.qs[qi],ok=t.dataset.o==q.ans;document.querySelectorAll(".opt").forEach(b=>{b.disabled=true;if(b.dataset.o==q.ans)b.classList.add("ok");else if(b===t)b.classList.add("no")});if(ok)qs0++;
+$("#fb").innerHTML=`<div class="msg">${ok?"Правильно!":"Не зовсім."} У тексті це речення звучить так: «${esc(q.src)}». Пропущене слово — «${esc(q.ans)}».</div><button class="btn" id="qn">Далі</button>`}
+if(t.id=="qn"){qi++;quiz()}
+if(t.id=="qr"){qi=0;qs0=0;quiz()}});
+document.addEventListener("keydown",e=>{if(e.key=="Enter"&&e.target.matches(".w[data-w]"))e.target.click()});
+document.addEventListener("input",e=>{const k=e.target.dataset.k;if(k){S.settings[k]=e.target.type=="checkbox"?e.target.checked:e.target.type=="range"?+e.target.value:e.target.value;const u=SLIDERS.find(x=>x[0]==k);if(u)$("#v_"+k).textContent=S.settings[k]+u[5];save();applyStyle();if(k=="syl"&&$("#out"))showOut()}
+if(e.target.id=="lvl"){S.settings.level=+e.target.value;save()}if(e.target.id=="aiu"){S.ai=e.target.value.trim();save()}});
+document.addEventListener("change",async e=>{if(e.target.id=="pdf"&&e.target.files[0])readPdf(e.target.files[0]);
+if(e.target.id=="img"&&e.target.files[0]){note("Розпізнавання тексту з фотографій у цій версії недоступне. Завантажте PDF із текстом або вставте текст вручну.",1);e.target.value=""}});
+document.addEventListener("pointermove",e=>{const r=e.target.closest&&e.target.closest("#reader"),b=$("#band");if(!b)return;if(!r||!S.settings.focus){b.style.display="none";return}const box=r.getBoundingClientRect(),h=S.settings.size*S.settings.lh;b.style.display="block";b.style.height=h+"px";b.style.top=Math.max(0,Math.floor((e.clientY-box.top-r.clientTop)/h)*h)+"px"});
+window.addEventListener("hashchange",route);route();
+</script>
+</body>
+</html>
